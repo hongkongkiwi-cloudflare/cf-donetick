@@ -1,9 +1,10 @@
 # Donetick Cloudflare Worker (Rust port)
 
-This directory holds a Cloudflare-native rewrite of the Donetick backend in Rust.
-It runs as a Cloudflare Worker and uses D1 for SQLite storage and an R2 bucket for
-chore attachments. It replaces the Go/Gin server, GORM, local filesystem uploads,
-and the background process scheduler.
+This directory holds the Cloudflare-native Donetick backend written in Rust.
+It runs as a Cloudflare Worker and uses D1 for SQLite storage, R2 for chore
+attachments and static assets, KV for short-lived state, Durable Objects for
+realtime WebSockets, Queues for delivery retries, and cron triggers for
+scheduling.
 
 ## Layout
 
@@ -27,6 +28,9 @@ and the background process scheduler.
 - `migrations/002_data_backfill.sql` — backfills API token scopes and sync versions for databases ported from Go or created by an earlier Worker build.
 - `migrations/003_optional_integrations.sql` — adds Google Calendar integration
   storage, location reminders, and external calendar columns on chores.
+- `migrations/004_go_data_migrations.sql` — data migrations ported from the old
+  Go server (chat ids, notification templates, week pattern rename, history
+  timestamps, private flag).
 - `src/routes/integrations.rs` — Google Calendar two-way sync, AI task
   suggestions, and location reminders.
 - `src/realtime_do.rs` — Durable Object `RealtimeHub` for WebSocket fan-out.
@@ -74,6 +78,7 @@ For an existing database, apply the migrations once, in order:
 npx wrangler d1 execute donetick --file=migrations/001_todoist_features.sql --remote
 npx wrangler d1 execute donetick --file=migrations/002_data_backfill.sql --remote
 npx wrangler d1 execute donetick --file=migrations/003_optional_integrations.sql --remote
+npx wrangler d1 execute donetick --file=migrations/004_go_data_migrations.sql --remote
 ```
 
 Optional secrets: `WEBHOOK_SIGNING_SECRET` (HMAC key for outgoing webhooks),
