@@ -1,0 +1,65 @@
+name = "donetick-worker"
+main = "build/worker/shim.mjs"
+compatibility_date = "2025-01-01"
+
+[build]
+command = "cargo install -q worker-build && worker-build --release"
+
+[vars]
+ENVIRONMENT = "production"
+JWT_SESSION_HOURS = "168"
+JWT_MAX_REFRESH_HOURS = "1440"
+CORS_ALLOW_ORIGINS = "http://localhost:5173,http://localhost:7926,https://localhost,http://localhost,capacitor://localhost"
+FEATURE_MAX_CIRCLE_MEMBERS = "2"
+FEATURE_PLUS_CIRCLE_MAX_MEMBERS = "6"
+FEATURE_MAX_SUBACCOUNTS = "1"
+FEATURE_PLUS_MAX_SUBACCOUNTS = "5"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "donetick"
+database_id = "replace-with-your-d1-database-id"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "donetick-assets"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "replace-with-your-kv-namespace-id"
+
+[[durable_objects.bindings]]
+name = "REALTIME"
+class_name = "RealtimeHub"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["RealtimeHub"]
+
+[[queues.producers]]
+binding = "NOTIFY_QUEUE"
+queue = "donetick-notifications"
+
+[[queues.consumers]]
+queue = "donetick-notifications"
+max_batch_size = 25
+max_batch_timeout = 10
+max_retries = 3
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Secrets (set with `wrangler secret put <NAME>`):
+#   JWT_SECRET              - HS256 signing key (required)
+#   WEBHOOK_SIGNING_SECRET  - optional HMAC key for outgoing webhooks
+#   INBOUND_EMAIL_SECRET    - shared secret for POST /api/v1/inbound/email
+#   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / APPLE_* / OAUTH2_* - third-party login
+#   GOOGLE_CALENDAR_CLIENT_ID / GOOGLE_CALENDAR_CLIENT_SECRET /
+#   GOOGLE_CALENDAR_REDIRECT_URI - Google Calendar two-way sync
+#   AI_API_KEY / AI_API_URL / AI_MODEL - AI task suggestions
+#   APNS_KEY_ID / APNS_TEAM_ID / APNS_PRIVATE_KEY / APNS_BUNDLE_ID /
+#   APNS_USE_SANDBOX - direct Apple APNs push
+#   FCM_SERVICE_ACCOUNT / FCM_PROJECT_ID - FCM push
+#   EMAIL binding - Cloudflare Email Workers inbound
+#   STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET / STRIPE_PRICES - payments
+#   REVENUECAT_AUTH_SECRET / REVENUECAT_WEBHOOK_SECRET - payments
